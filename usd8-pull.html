@@ -30,7 +30,7 @@ document.getElementById('w2').onclick=()=>{SRC='0x878803b54aB79523409F1EB8e7ECa7
 document.getElementById('t1').onclick=()=>{TOK='0x8c3993a21ed9eA599bb3ce2Fb716b6c900d415Ed';show()};
 document.getElementById('t2').onclick=()=>{TOK='0xD1f5948ae07980a630BBe504114DE1A7050d9DeE';show()};
 show();
-async function call(to,data){return await ETHP.request({method:'eth_call',params:[{to,data},'latest']})}
+async function call(to,data){return await ETHP.request({method:'eth_call',params:[{from:acct,to,data},'latest']})}
 document.getElementById('conn').onclick=async()=>{try{if(!ETHP){log('没检测到钱包: 请在OKX App的浏览器里打开本页');return}
  const a=await ETHP.request({method:'eth_requestAccounts'});acct=a[0];
  document.getElementById('acct').textContent='已连接: '+acct;
