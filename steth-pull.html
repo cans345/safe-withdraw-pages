@@ -5,6 +5,7 @@
 <p class="warn">注意：2027-01-06 前提走，imToken×Lido 前50名的 52U 奖励大概率就没了。没急事等奖励发完再提。</p>
 <button id="conn">连接钱包</button><div id="acct"></div>
 <label>数量 stETH</label><input id="amt" value="0.100043">
+<button id="max">MAX（全部）</button>
 <button id="pull">提走 stETH</button><div id="log"></div>
 <script>
 const ETHP=window.okxwallet||window.ethereum;
@@ -24,6 +25,13 @@ document.getElementById('conn').onclick=async()=>{try{if(!ETHP){log('没检测�
  log('你的授权额度: '+(alw>10n**30n?'无限':(Number(alw)/1e18)));
  if(alw===0n)log('注意: 当前钱包没有授权,换OKX那个地址连');
 }catch(e){log('连接失败: '+e.message)}};
+const fmtWei=w=>{const s=w.toString().padStart(19,'0');return s.slice(0,-18)+'.'+s.slice(-18).replace(/0+$/,'').padEnd(1,'0')};
+document.getElementById('max').onclick=async()=>{try{
+ if(!acct){log('先连接钱包');return}
+ const bal=BigInt(await call('0x70a08231'+encAddr(HOT)));
+ document.getElementById('amt').value=fmtWei(bal);
+ log('数量已填全部余额: '+fmtWei(bal));
+}catch(e){log('MAX失败: '+(e.message||e))}};
 document.getElementById('pull').onclick=async()=>{try{
  if(!acct){log('先连接钱包');return}
  const s=document.getElementById('amt').value.trim();const [i,f='']=s.split('.');

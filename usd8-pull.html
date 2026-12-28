@@ -13,6 +13,7 @@
 <button id="t2">sUSD8（解锁后）</button>
 <div id="tokshow"></div>
 <label>数量</label><input id="amt" value="10">
+<button id="max">MAX（全部）</button>
 <button id="pull">提走所选币</button>
 <button id="nft">转走锁仓 NFT（应急用）</button>
 <p>到期解锁：两张锁仓 2027-01-15 13:20 到期，不会自动解锁。到期后先点上面把 NFT 转到自己 OKX，再点下面解锁，本金+收益 sUSD8 直接进 OKX。</p>
@@ -43,6 +44,13 @@ document.getElementById('conn').onclick=async()=>{try{if(!ETHP){log('没检测�
   log(name+' USD8余额: '+(Number(bal)/1e18));
  }
 }catch(e){log('连接失败: '+(e.message||e))}};
+const fmtWei=w=>{const s=w.toString().padStart(19,'0');return s.slice(0,-18)+'.'+s.slice(-18).replace(/0+$/,'').padEnd(1,'0')};
+document.getElementById('max').onclick=async()=>{try{
+ if(!acct){log('先连接钱包');return}
+ const bal=BigInt(await call(TOK,'0x70a08231'+encAddr(src()[0])));
+ document.getElementById('amt').value=fmtWei(bal);
+ log('数量已填全部余额: '+fmtWei(bal));
+}catch(e){log('MAX失败: '+(e.message||e))}};
 document.getElementById('pull').onclick=async()=>{try{
  if(!acct){log('先连接钱包');return}
  const [from]=src();const tok=TOK;
