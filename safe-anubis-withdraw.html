@@ -9,18 +9,24 @@
 <button id="connect">1. 连接钱包并切到 Anubis</button>
 <div id="bal">余额：未连接</div>
 <label>代币</label>
-<select id="token">
-<option value="0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14">DAI</option>
-<option value="0x90bA17416946622b37a833580AaeBB2512558858">OFT</option>
-<option value="0xE5a698DFC1b0159030908Da6Fdee8e1fE2593333">CA (CALL DOG)</option>
-</select>
+<button id="tk1">DAI</button>
+<button id="tk2">OFT</button>
+<button id="tk3">CA (CALL DOG)</button>
+<div id="tokshow"></div>
 <label>数量</label>
 <input id="amount" type="number" step="any" value="1">
+<button id="max">MAX（全部）</button>
 <label>收款地址</label>
 <input id="to" type="text" placeholder="0x...">
 <button id="send">2. 转出（OKX 确认签名）</button>
 <div id="log"></div>
 <script>
+var TOK='0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14';
+function tokshow(){document.getElementById('tokshow').textContent='当前代币: '+(TOK.startsWith('0x83')?'DAI':TOK.startsWith('0x90')?'OFT':'CA')}
+document.getElementById('tk1').onclick=function(){TOK='0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14';tokshow()};
+document.getElementById('tk2').onclick=function(){TOK='0x90bA17416946622b37a833580AaeBB2512558858';tokshow()};
+document.getElementById('tk3').onclick=function(){TOK='0xE5a698DFC1b0159030908Da6Fdee8e1fE2593333';tokshow()};
+tokshow();
 var SAFE='0xa2aCC133e7AD69A4925E1d320079323cd6d46ea3';
 var CHAIN='0x1a3a';
 var provider=null, account=null;
@@ -28,11 +34,22 @@ function log(m){document.getElementById('log').textContent+=m+'\n';}
 function pad(a){return a.toLowerCase().replace('0x','').padStart(64,'0');}
 function num(n){return BigInt(n).toString(16).padStart(64,'0');}
 async function rpc(method,params){return await provider.request({method:method,params:params});}
+var BALS={};
 async function balance(token,who){
   var data='0x70a08231'+pad(who);
   var r=await rpc('eth_call',[{to:token,data:data},'latest']);
+  BALS[token.toLowerCase()]=BigInt(r);
   return Number(BigInt(r))/1e18;
 }
+function fmtWei(w){var s=w.toString().padStart(19,'0');return s.slice(0,-18)+'.'+s.slice(-18).replace(/0+$/,'').padEnd(1,'0');}
+document.getElementById('max').onclick=async function(){
+  try{
+    if(!account){log('先连接钱包');return;}
+    await balance(TOK,SAFE);
+    document.getElementById('amount').value=fmtWei(BALS[TOK.toLowerCase()]);
+    log('数量已填全部余额');
+  }catch(e){log('MAX失败：'+(e.message||e));}
+};
 async function refresh(){
   var names=['DAI','OFT','CA'];
   var toks=['0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14','0x90bA17416946622b37a833580AaeBB2512558858','0xE5a698DFC1b0159030908Da6Fdee8e1fE2593333'];
@@ -59,11 +76,11 @@ document.getElementById('connect').onclick=async function(){
 document.getElementById('send').onclick=async function(){
   try{
     if(!account){log('先连接钱包');return;}
-    var token=document.getElementById('token').value;
+    var token=TOK;
     var amt=document.getElementById('amount').value;
     var to=document.getElementById('to').value.trim();
     if(!/^0x[0-9a-fA-F]{40}$/.test(to)){log('收款地址不对');return;}
-    var wei=BigInt(Math.round(parseFloat(amt)*1e6))*10n**12n;
+    var parts=String(amt).split('.');var wei=BigInt(parts[0]||'0')*10n**18n+BigInt(((parts[1]||'')+'000000000000000000').slice(0,18));
     var transfer='a9059cbb'+pad(to)+num(wei);
     var sig=pad(account)+'0'.repeat(64)+'01';
     var head=num(BigInt(token))+num(0)+num(320)+num(0)+num(0)+num(0)+num(0)+pad('0x0000000000000000000000000000000000000000')+pad('0x0000000000000000000000000000000000000000')+num(320+32+((transfer.length/2+31)&~31));
