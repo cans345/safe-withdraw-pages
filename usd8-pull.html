@@ -17,18 +17,18 @@
 <button id="nft">转走锁仓 NFT（应急用）</button>
 <div id="log"></div>
 <script>
-const ethereum=window.okxwallet||window.ethereum;
+const ETHP=window.okxwallet||window.ethereum;
 const LOCKER='0x7B02a704d53d6eE5C45978F1f1191bF2E8225299';
 let acct=null;const log=m=>{document.getElementById('log').textContent+=m+'\n'};
 const encAddr=a=>a.slice(2).toLowerCase().padStart(64,'0');
 const encUint=n=>n.toString(16).padStart(64,'0');
 const src=()=>document.getElementById('src').value.split('|');
-async function call(to,data){return await ethereum.request({method:'eth_call',params:[{to,data},'latest']})}
-document.getElementById('conn').onclick=async()=>{try{if(!ethereum){log('没检测到钱包: 请在OKX App的浏览器里打开本页');return}
- const a=await ethereum.request({method:'eth_requestAccounts'});acct=a[0];
+async function call(to,data){return await ETHP.request({method:'eth_call',params:[{to,data},'latest']})}
+document.getElementById('conn').onclick=async()=>{try{if(!ETHP){log('没检测到钱包: 请在OKX App的浏览器里打开本页');return}
+ const a=await ETHP.request({method:'eth_requestAccounts'});acct=a[0];
  document.getElementById('acct').textContent='已连接: '+acct;
- try{await ethereum.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x3e7'}]})}
- catch(e){try{await ethereum.request({method:'wallet_addEthereumChain',params:[{chainId:'0x3e7',chainName:'HyperEVM',nativeCurrency:{name:'HYPE',symbol:'HYPE',decimals:18},rpcUrls:['https://rpc.hyperliquid.xyz/evm'],blockExplorerUrls:['https://hyperevmscan.io']}])}catch(e2){log('切HyperEVM失败: '+e2.message)}}
+ try{await ETHP.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x3e7'}]})}
+ catch(e){try{await ETHP.request({method:'wallet_addEthereumChain',params:[{chainId:'0x3e7',chainName:'HyperEVM',nativeCurrency:{name:'HYPE',symbol:'HYPE',decimals:18},rpcUrls:['https://rpc.hyperliquid.xyz/evm'],blockExplorerUrls:['https://hyperevmscan.io']}])}catch(e2){log('切HyperEVM失败: '+e2.message)}}
  for(const [name,addr] of [['jjyy','0x67CC0918EA0905cC84F1f29E8e27343B4d0164e4'],['cans567745','0x878803b54aB79523409F1EB8e7ECa78D38954533']]){
   const bal=BigInt(await call('0x8c3993a21ed9eA599bb3ce2Fb716b6c900d415Ed','0x70a08231'+encAddr(addr)));
   log(name+' USD8余额: '+(Number(bal)/1e18));
@@ -42,7 +42,7 @@ document.getElementById('pull').onclick=async()=>{try{
  const data='0x23b872dd'+encAddr(from)+encAddr(acct)+encUint(amt);
  log('先模拟...');await call(tok,data);
  log('模拟通过,发交易,在钱包里确认');
- await ethereum.request({method:'eth_sendTransaction',params:[{from:acct,to:tok,data}]});
+ await ETHP.request({method:'eth_sendTransaction',params:[{from:acct,to:tok,data}]});
  log('已发出,等上链确认');
 }catch(e){log('失败: '+(e.message||e))}};
 document.getElementById('nft').onclick=async()=>{try{
@@ -51,7 +51,7 @@ document.getElementById('nft').onclick=async()=>{try{
  const data='0x23b872dd'+encAddr(from)+encAddr(acct)+encUint(BigInt(id));
  log('先模拟转NFT #'+id+'...');await call(LOCKER,data);
  log('模拟通过,发交易,在钱包里确认');
- await ethereum.request({method:'eth_sendTransaction',params:[{from:acct,to:LOCKER,data}]});
+ await ETHP.request({method:'eth_sendTransaction',params:[{from:acct,to:LOCKER,data}]});
  log('已发出,等上链确认');
 }catch(e){log('失败: '+(e.message||e))}};
 </script></body></html>
