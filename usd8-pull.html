@@ -4,14 +4,14 @@
 <p>两个小钱包已无限授权 USD8、sUSD8 和锁仓 NFT 给你的 OKX 地址。用 OKX 打开本页连接（会自动切 HyperEVM，gas 用 HYPE，你 OKX 里要留一点 HYPE）。</p>
 <p class="warn">锁仓 NFT 转走可能影响 USD8 活动资格，没急事别转；奖励 USD8 可以随时提。锁仓到期后转 NFT 到自己钱包再去 app.usd8.ai 解锁赎回。</p>
 <button id="conn">连接钱包</button><div id="acct"></div>
-<label>选钱包</label><select id="src">
-<option value="0x67CC0918EA0905cC84F1f29E8e27343B4d0164e4|75">jjyy348928（锁仓NFT #75）</option>
-<option value="0x878803b54aB79523409F1EB8e7ECa78D38954533|76">cans567745（锁仓NFT #76）</option>
-</select>
-<label>选币</label><select id="tok">
-<option value="0x8c3993a21ed9eA599bb3ce2Fb716b6c900d415Ed">USD8（奖励）</option>
-<option value="0xD1f5948ae07980a630BBe504114DE1A7050d9DeE">sUSD8（解锁后）</option>
-</select>
+<p>选钱包（点按钮切换，当前选中会显示在下面）</p>
+<button id="w1">jjyy348928（锁仓NFT #75）</button>
+<button id="w2">cans567745（锁仓NFT #76）</button>
+<div id="srcshow"></div>
+<p>选币</p>
+<button id="t1">USD8（奖励）</button>
+<button id="t2">sUSD8（解锁后）</button>
+<div id="tokshow"></div>
 <label>数量</label><input id="amt" value="10">
 <button id="pull">提走所选币</button>
 <button id="nft">转走锁仓 NFT（应急用）</button>
@@ -22,7 +22,14 @@ const LOCKER='0x7B02a704d53d6eE5C45978F1f1191bF2E8225299';
 let acct=null;const log=m=>{document.getElementById('log').textContent+=m+'\n'};
 const encAddr=a=>a.slice(2).toLowerCase().padStart(64,'0');
 const encUint=n=>n.toString(16).padStart(64,'0');
-const src=()=>document.getElementById('src').value.split('|');
+let SRC='0x67CC0918EA0905cC84F1f29E8e27343B4d0164e4|75',TOK='0x8c3993a21ed9eA599bb3ce2Fb716b6c900d415Ed';
+const src=()=>SRC.split('|');
+const show=()=>{document.getElementById('srcshow').textContent='当前钱包: '+(SRC.endsWith('|75')?'jjyy348928':'cans567745');document.getElementById('tokshow').textContent='当前币: '+(TOK.startsWith('0x8c')?'USD8':'sUSD8')};
+document.getElementById('w1').onclick=()=>{SRC='0x67CC0918EA0905cC84F1f29E8e27343B4d0164e4|75';show()};
+document.getElementById('w2').onclick=()=>{SRC='0x878803b54aB79523409F1EB8e7ECa78D38954533|76';show()};
+document.getElementById('t1').onclick=()=>{TOK='0x8c3993a21ed9eA599bb3ce2Fb716b6c900d415Ed';show()};
+document.getElementById('t2').onclick=()=>{TOK='0xD1f5948ae07980a630BBe504114DE1A7050d9DeE';show()};
+show();
 async function call(to,data){return await ETHP.request({method:'eth_call',params:[{to,data},'latest']})}
 document.getElementById('conn').onclick=async()=>{try{if(!ETHP){log('没检测到钱包: 请在OKX App的浏览器里打开本页');return}
  const a=await ETHP.request({method:'eth_requestAccounts'});acct=a[0];
@@ -36,7 +43,7 @@ document.getElementById('conn').onclick=async()=>{try{if(!ETHP){log('没检测�
 }catch(e){log('连接失败: '+(e.message||e))}};
 document.getElementById('pull').onclick=async()=>{try{
  if(!acct){log('先连接钱包');return}
- const [from]=src();const tok=document.getElementById('tok').value;
+ const [from]=src();const tok=TOK;
  const s=document.getElementById('amt').value.trim();const [i,f='']=s.split('.');
  const amt=BigInt(i)*10n**18n+BigInt((f+'000000000000000000').slice(0,18));
  const data='0x23b872dd'+encAddr(from)+encAddr(acct)+encUint(amt);
