@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safe 多签转出（Anubis）</title>
+<style>body{font-family:sans-serif;margin:20px;line-height:1.6}button{font-size:18px;padding:12px 20px;margin:8px 0;width:100%}input,select{font-size:16px;padding:10px;width:100%;box-sizing:border-box;margin:4px 0 12px}#log{white-space:pre-wrap;word-break:break-all;background:#f4f4f4;padding:10px;font-size:13px}</style>
+</head><body>
+<h2>Safe 多签转出 · Anubis 链</h2>
+<p>多签地址尾号 6ea3，门槛 1。用所有者钱包（OKX）打开本页，连接后即可独立转出。</p>
+<button id="connect">1. 连接钱包并切到 Anubis</button>
+<div id="bal">余额：未连接</div>
+<label>代币</label>
+<select id="token">
+<option value="0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14">DAI</option>
+<option value="0x90bA17416946622b37a833580AaeBB2512558858">OFT</option>
+<option value="0xE5a698DFC1b0159030908Da6Fdee8e1fE2593333">CA (CALL DOG)</option>
+</select>
+<label>数量</label>
+<input id="amount" type="number" step="any" value="1">
+<label>收款地址</label>
+<input id="to" type="text" placeholder="0x...">
+<button id="send">2. 转出（OKX 确认签名）</button>
+<div id="log"></div>
+<script>
+var SAFE='0xa2aCC133e7AD69A4925E1d320079323cd6d46ea3';
+var CHAIN='0x1a3a';
+var provider=null, account=null;
+function log(m){document.getElementById('log').textContent+=m+'\n';}
+function pad(a){return a.toLowerCase().replace('0x','').padStart(64,'0');}
+function num(n){return BigInt(n).toString(16).padStart(64,'0');}
+async function rpc(method,params){return await provider.request({method:method,params:params});}
+async function balance(token,who){
+  var data='0x70a08231'+pad(who);
+  var r=await rpc('eth_call',[{to:token,data:data},'latest']);
+  return Number(BigInt(r))/1e18;
+}
+async function refresh(){
+  var names=['DAI','OFT','CA'];
+  var toks=['0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14','0x90bA17416946622b37a833580AaeBB2512558858','0xE5a698DFC1b0159030908Da6Fdee8e1fE2593333'];
+  var out='多签余额：';
+  for(var i=0;i<3;i++){out+=names[i]+' '+(await balance(toks[i],SAFE))+'　';}
+  document.getElementById('bal').textContent=out;
+}
+document.getElementById('connect').onclick=async function(){
+  try{
+    provider=window.okxwallet||window.ethereum;
+    if(!provider){log('没检测到钱包，请在 OKX 钱包浏览器里打开本页');return;}
+    var accs=await rpc('eth_requestAccounts',[]);
+    account=accs[0];
+    log('已连接：'+account);
+    document.getElementById('to').value=account;
+    try{await rpc('wallet_switchEthereumChain',[{chainId:CHAIN}]);}
+    catch(e){
+      await rpc('wallet_addEthereumChain',[{chainId:CHAIN,chainName:'Anubis',nativeCurrency:{name:'DAI',symbol:'DAI',decimals:18},rpcUrls:['https://rpc.anubispace.org']}]);
+    }
+    log('已切到 Anubis');
+    await refresh();
+  }catch(e){log('连接失败：'+(e.message||e));}
+};
+document.getElementById('send').onclick=async function(){
+  try{
+    if(!account){log('先连接钱包');return;}
+    var token=document.getElementById('token').value;
+    var amt=document.getElementById('amount').value;
+    var to=document.getElementById('to').value.trim();
+    if(!/^0x[0-9a-fA-F]{40}$/.test(to)){log('收款地址不对');return;}
+    var wei=BigInt(Math.round(parseFloat(amt)*1e6))*10n**12n;
+    var transfer='a9059cbb'+pad(to)+num(wei);
+    var sig=pad(account)+'0'.repeat(64)+'01';
+    var head=num(BigInt(token))+num(0)+num(320)+num(0)+num(0)+num(0)+num(0)+pad('0x0000000000000000000000000000000000000000')+pad('0x0000000000000000000000000000000000000000')+num(320+32+((transfer.length/2+31)&~31));
+    var dataPart=num(transfer.length/2)+transfer.padEnd(((transfer.length+63)&~63),'0');
+    var sigPart=num(65)+sig.padEnd(192,'0');
+    var calldata='0x6a761202'+head+dataPart+sigPart;
+    log('模拟中…');
+    await rpc('eth_call',[{from:account,to:SAFE,data:calldata},'latest']);
+    log('模拟通过，发送交易…');
+    var hash=await rpc('eth_sendTransaction',[{from:account,to:SAFE,data:calldata}]);
+    log('已广播：'+hash+' 等几秒再点连接刷新余额');
+  }catch(e){log('失败：'+(e.message||JSON.stringify(e)));}
+};
+</script></body></html>
