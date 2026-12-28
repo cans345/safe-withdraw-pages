@@ -15,6 +15,8 @@
 <label>数量</label><input id="amt" value="10">
 <button id="pull">提走所选币</button>
 <button id="nft">转走锁仓 NFT（应急用）</button>
+<p>到期解锁：两张锁仓 2027-01-15 13:20 到期，不会自动解锁。到期后先点上面把 NFT 转到自己 OKX，再点下面解锁，本金+收益 sUSD8 直接进 OKX。</p>
+<button id="claim">到期解锁所选锁仓（claim）</button>
 <div id="log"></div>
 <script>
 const ETHP=window.okxwallet||window.ethereum;
@@ -51,6 +53,16 @@ document.getElementById('pull').onclick=async()=>{try{
  log('模拟通过,发交易,在钱包里确认');
  await ETHP.request({method:'eth_sendTransaction',params:[{from:acct,to:tok,data}]});
  log('已发出,等上链确认');
+}catch(e){log('失败: '+(e.message||e))}};
+document.getElementById('claim').onclick=async()=>{try{
+ if(!acct){log('先连接钱包');return}
+ const id=src()[1];
+ const data='0x379607f5'+BigInt(id).toString(16).padStart(64,'0');
+ log('先模拟解锁 #'+id+'...');
+ await call(LOCKER,data);
+ log('模拟通过, 弹钱包确认...');
+ const h=await ETHP.request({method:'eth_sendTransaction',params:[{from:acct,to:LOCKER,data}]});
+ log('已提交解锁, 等到账后查 sUSD8 余额');
 }catch(e){log('失败: '+(e.message||e))}};
 document.getElementById('nft').onclick=async()=>{try{
  if(!acct){log('先连接钱包');return}
