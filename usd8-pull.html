@@ -28,7 +28,7 @@ document.getElementById('conn').onclick=async()=>{try{if(!ETHP){log('没检测�
  const a=await ETHP.request({method:'eth_requestAccounts'});acct=a[0];
  document.getElementById('acct').textContent='已连接: '+acct;
  try{await ETHP.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x3e7'}]})}
- catch(e){try{await ETHP.request({method:'wallet_addEthereumChain',params:[{chainId:'0x3e7',chainName:'HyperEVM',nativeCurrency:{name:'HYPE',symbol:'HYPE',decimals:18},rpcUrls:['https://rpc.hyperliquid.xyz/evm'],blockExplorerUrls:['https://hyperevmscan.io']}])}catch(e2){log('切HyperEVM失败: '+e2.message)}}
+ catch(e){try{await ETHP.request({method:'wallet_addEthereumChain',params:[{chainId:'0x3e7',chainName:'HyperEVM',nativeCurrency:{name:'HYPE',symbol:'HYPE',decimals:18},rpcUrls:['https://rpc.hyperliquid.xyz/evm']}]})}catch(e2){log('切HyperEVM失败: '+e2.message)}}
  for(const [name,addr] of [['jjyy','0x67CC0918EA0905cC84F1f29E8e27343B4d0164e4'],['cans567745','0x878803b54aB79523409F1EB8e7ECa78D38954533']]){
   const bal=BigInt(await call('0x8c3993a21ed9eA599bb3ce2Fb716b6c900d415Ed','0x70a08231'+encAddr(addr)));
   log(name+' USD8余额: '+(Number(bal)/1e18));
