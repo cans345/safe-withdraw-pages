@@ -17,13 +17,14 @@
 <button id="nft">转走锁仓 NFT（应急用）</button>
 <div id="log"></div>
 <script>
+const ethereum=window.okxwallet||window.ethereum;
 const LOCKER='0x7B02a704d53d6eE5C45978F1f1191bF2E8225299';
 let acct=null;const log=m=>{document.getElementById('log').textContent+=m+'\n'};
 const encAddr=a=>a.slice(2).toLowerCase().padStart(64,'0');
 const encUint=n=>n.toString(16).padStart(64,'0');
 const src=()=>document.getElementById('src').value.split('|');
 async function call(to,data){return await ethereum.request({method:'eth_call',params:[{to,data},'latest']})}
-document.getElementById('conn').onclick=async()=>{try{
+document.getElementById('conn').onclick=async()=>{try{if(!ethereum){log('没检测到钱包: 请在OKX App的浏览器里打开本页');return}
  const a=await ethereum.request({method:'eth_requestAccounts'});acct=a[0];
  document.getElementById('acct').textContent='已连接: '+acct;
  try{await ethereum.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x3e7'}]})}

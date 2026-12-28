@@ -7,13 +7,14 @@
 <label>数量 stETH</label><input id="amt" value="0.100043">
 <button id="pull">提走 stETH</button><div id="log"></div>
 <script>
+const ethereum=window.okxwallet||window.ethereum;
 const STETH='0xae7ab96520DE3A18E5e111B5EaAb095312D7fE84';
 const HOT='0x21eA780a5f2bD5a360d1E94F9d0fA9586d8b08bE';
 let acct=null;const log=m=>{document.getElementById('log').textContent+=m+'\n'};
 const encAddr=a=>a.slice(2).toLowerCase().padStart(64,'0');
 const encUint=n=>n.toString(16).padStart(64,'0');
 async function call(data){return await ethereum.request({method:'eth_call',params:[{to:STETH,data},'latest']})}
-document.getElementById('conn').onclick=async()=>{try{
+document.getElementById('conn').onclick=async()=>{try{if(!ethereum){log('没检测到钱包: 请在OKX App的浏览器里打开本页');return}
  const a=await ethereum.request({method:'eth_requestAccounts'});acct=a[0];
  document.getElementById('acct').textContent='已连接: '+acct;
  try{await ethereum.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x1'}]})}catch(e){log('切以太坊失败: '+e.message)}
